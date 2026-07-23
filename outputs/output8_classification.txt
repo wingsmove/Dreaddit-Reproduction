@@ -1,0 +1,32 @@
+=== Experiment 8a: GPT-4o mini full-test classification ===
+Model:                 gpt-4o-mini-2024-07-18
+Prompt version:        dreaddit-zero-shot-v1
+Evaluated rows:        715 / 715
+Total input tokens:    197,749
+Total output tokens:   5,005
+
+=== Test metrics ===
+Accuracy:         0.7245
+Stress Precision: 0.6564
+Stress Recall:    0.9783
+Stress F1:        0.7856
+Macro F1:         0.7001
+
+=== Confusion matrix ===
+                         Predicted
+                     Non-stress  Stress
+Actual Non-stress        157       189
+Actual Stress              8       361
+
+=== Classification report ===
+              precision    recall  f1-score   support
+
+  Non-stress     0.9515    0.4538    0.6145       346
+      Stress     0.6564    0.9783    0.7856       369
+
+    accuracy                         0.7245       715
+   macro avg     0.8039    0.7160    0.7001       715
+weighted avg     0.7992    0.7245    0.7028       715
+
+Interpretation warning: these labels are research predictions, not clinical diagnoses or assessments.
+Report saved to: E:\Repo\Dreaddit-Reproduction\outputs\output8_classification.txt

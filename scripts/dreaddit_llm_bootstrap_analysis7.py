@@ -118,6 +118,16 @@ def parse_args() -> argparse.Namespace:
         default=output_dir / "bootstrap_differences7.csv",
         help="Per-replicate LLM-minus-LR paired differences",
     )
+    parser.add_argument(
+        "--report-title",
+        default="Experiment 7: Saved LLM vs LR paired bootstrap",
+        help="Heading written to the report",
+    )
+    parser.add_argument(
+        "--llm-label",
+        default=LLM_LABEL,
+        help="Reader-facing label for the saved LLM predictions",
+    )
     return parser.parse_args()
 
 
@@ -233,14 +243,16 @@ def print_bootstrap_summary(
 
 
 def print_difference_summary(
-    differences: pd.DataFrame, model_labels: dict[str, str]
+    differences: pd.DataFrame,
+    model_labels: dict[str, str],
+    llm_label: str,
 ) -> None:
-    print("\n=== Paired differences: Zero-shot LLM minus LR variant ===")
-    print("Positive values favor the zero-shot LLM.")
+    print(f"\n=== Paired differences: {llm_label} minus LR variant ===")
+    print(f"Positive values favor {llm_label}.")
     for reference_key, reference_label in model_labels.items():
         if reference_key == LLM_KEY:
             continue
-        print(f"\n{LLM_LABEL} - {reference_label}")
+        print(f"\n{llm_label} - {reference_label}")
         subset = differences.loc[
             differences["reference_model"] == reference_key
         ]
@@ -287,7 +299,7 @@ def main() -> int:
     model_labels = {
         variant.key: variant.label for variant in VARIANTS
     }
-    model_labels[LLM_KEY] = LLM_LABEL
+    model_labels[LLM_KEY] = args.llm_label
     predictions: dict[str, np.ndarray] = {}
     y_test = test["label"].to_numpy()
 
@@ -362,8 +374,8 @@ def main() -> int:
 
     with args.output.open("w", encoding="utf-8", newline="") as output_file:
         with contextlib.redirect_stdout(Tee(sys.stdout, output_file)):
-            print("=== Experiment 7: Saved LLM vs LR paired bootstrap ===")
-            print("API requests made:       0")
+            print(f"=== {args.report_title} ===")
+            print("API requests during bootstrap: 0")
             print(f"Training rows:           {len(train):,} (unchanged)")
             print(f"Test rows:               {len(test):,}")
             print(f"Unique test posts:       {test['post_id'].nunique():,}")
@@ -381,7 +393,9 @@ def main() -> int:
             )
             print_full_results(full_results)
             print_bootstrap_summary(bootstrap_metrics, model_labels)
-            print_difference_summary(paired_differences, model_labels)
+            print_difference_summary(
+                paired_differences, model_labels, args.llm_label
+            )
             print(
                 "\nCAVEAT: This analysis estimates uncertainty from the fixed "
                 "Dreaddit test sample. It does not estimate LLM run-to-run "

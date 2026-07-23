@@ -93,6 +93,8 @@ requests.
 | `scripts/dreaddit_llm_analysis5.py` | Zero-shot LLM classification of the test set |
 | `scripts/dreaddit_bootstrap_analysis6.py` | Paired cluster-bootstrap uncertainty analysis for experiments 1-4 |
 | `scripts/dreaddit_llm_bootstrap_analysis7.py` | Zero-cost paired bootstrap comparison of saved LLM and LR predictions |
+| `scripts/dreaddit_gpt4omini_analysis8.py` | Full GPT-4o mini evaluation followed by paired post-level bootstrap |
+| `scripts/dreaddit_gpt56sol_analysis9.py` | Full GPT-5.6 Sol low-reasoning evaluation followed by paired bootstrap |
 
 Experiments 2-4 use the shared implementation in
 `scripts/dreaddit_ablation_common.py`.
@@ -122,6 +124,8 @@ py scripts/dreaddit_lr_analysis3.py
 py scripts/dreaddit_lr_analysis4.py
 py scripts/dreaddit_bootstrap_analysis6.py
 py scripts/dreaddit_llm_bootstrap_analysis7.py
+py scripts/dreaddit_gpt4omini_analysis8.py --confirm-send-sensitive-data
+py scripts/dreaddit_gpt56sol_analysis9.py --confirm-send-sensitive-data
 ```
 
 Scripts 2-4 automatically save complete reports to:
@@ -146,17 +150,11 @@ current data-retention terms and expected usage costs before running it.
 
 Experiment 6 trains experiments 1-4 once on the unchanged official training
 set, then resamples test-set `post_id` clusters with replacement. Its default
-50-replicate run writes:
+1,000-replicate run writes:
 
 - `outputs/output6.txt`
 - `outputs/bootstrap_metrics6.csv`
 - `outputs/bootstrap_differences6.csv`
-
-For a more stable final analysis, increase the bootstrap count:
-
-```powershell
-py scripts/dreaddit_bootstrap_analysis6.py --iterations 1000
-```
 
 Experiment 7 reads the complete local Experiment 5 checkpoint and compares its
 fixed zero-shot LLM predictions with experiments 1-4 using 1,000 paired
@@ -171,6 +169,38 @@ identifiers. Experiment 7 validates the test-file hash, all 715 row indices,
 and anonymized post-ID hashes before using it. A complete local Experiment 5
 checkpoint is required; if it is missing, Experiment 5 must be completed before
 Experiment 7 can run.
+
+Experiment 8 sends all 715 test texts to the pinned
+`gpt-4o-mini-2024-07-18` model, saves resumable predictions locally, and then
+runs 1,000 paired post-level bootstrap replicates against experiments 1-4:
+
+```powershell
+py scripts/dreaddit_gpt4omini_analysis8.py --confirm-send-sensitive-data
+```
+
+It writes:
+
+- `outputs/output8_classification.txt`
+- `outputs/output8.txt`
+- `outputs/bootstrap_metrics8.csv`
+- `outputs/bootstrap_differences8.csv`
+
+The ignored local checkpoint is `outputs/llm_predictions8.jsonl`. Re-running
+the same command resumes incomplete predictions instead of paying for completed
+rows again. Gold labels are used only for local evaluation and are not sent to
+the API.
+
+Experiment 9 follows the same full-test and 1,000-replicate bootstrap design
+with `gpt-5.6-sol` and `reasoning.effort="low"`. The user-facing description
+"light reasoning" is mapped to the API's supported `low` value. It writes:
+
+- `outputs/output9_classification.txt`
+- `outputs/output9.txt`
+- `outputs/bootstrap_metrics9.csv`
+- `outputs/bootstrap_differences9.csv`
+
+Its resumable local checkpoint is `outputs/llm_predictions9.jsonl`, which is
+excluded from Git.
 
 Custom data and output locations can be passed to experiments 2-4:
 
@@ -190,6 +220,8 @@ py scripts/dreaddit_lr_analysis2.py `
 | Remove personal pronouns | 0.7231 | 0.6993 | **0.8130** | **0.7519** | 0.7193 |
 | Remove URLs and pronouns | 0.7217 | 0.6977 | **0.8130** | 0.7509 | 0.7178 |
 | Zero-shot LLM (`gpt-5.6-luna`) | **0.7636** | 0.6969 | **0.9593** | **0.8073** | **0.7508** |
+| Zero-shot GPT-4o mini | 0.7245 | 0.6564 | 0.9783 | 0.7856 | 0.7001 |
+| GPT-5.6 Sol, low reasoning | **0.7790** | **0.7175** | 0.9431 | **0.8150** | **0.7703** |
 
 ### Initial Interpretation
 
@@ -238,37 +270,38 @@ quality.
 ### Paired Bootstrap Uncertainty Analysis
 
 Experiment 6 kept all 2,838 training rows unchanged and trained each of the four
-logistic-regression variants once. It then performed 50 paired cluster-bootstrap
+logistic-regression variants once. It then performed 1,000 paired cluster-bootstrap
 replicates by sampling the 586 unique test-set `post_id` values with replacement.
 The same sampled observations were used for every model in each replicate.
 
 | Experiment | Mean Accuracy (95% interval) | Mean Stress F1 (95% interval) | Mean Macro F1 (95% interval) |
 |---|---|---|---|
-| Original baseline | 0.7190 [0.6850, 0.7565] | 0.7467 [0.7114, 0.7829] | 0.7153 [0.6779, 0.7529] |
-| Remove URL artifacts | 0.7239 [0.6909, 0.7590] | 0.7515 [0.7183, 0.7870] | 0.7202 [0.6846, 0.7552] |
-| Remove personal pronouns | 0.7225 [0.6877, 0.7550] | 0.7518 [0.7216, 0.7834] | 0.7183 [0.6833, 0.7508] |
-| Remove URLs and pronouns | 0.7211 [0.6858, 0.7558] | 0.7508 [0.7203, 0.7847] | 0.7167 [0.6811, 0.7518] |
+| Original baseline | 0.7209 [0.6882, 0.7538] | 0.7469 [0.7133, 0.7789] | 0.7175 [0.6841, 0.7506] |
+| Remove URL artifacts | 0.7251 [0.6929, 0.7575] | 0.7510 [0.7177, 0.7825] | 0.7216 [0.6887, 0.7545] |
+| Remove personal pronouns | 0.7233 [0.6875, 0.7597] | 0.7513 [0.7169, 0.7871] | 0.7193 [0.6839, 0.7550] |
+| Remove URLs and pronouns | 0.7218 [0.6875, 0.7566] | 0.7503 [0.7150, 0.7845] | 0.7177 [0.6841, 0.7523] |
 
 Because the resamples are paired, differences from the original baseline can be
 examined directly:
 
 | Variant minus Original | Mean Accuracy difference (95% interval) | Mean Stress F1 difference (95% interval) | Mean Macro F1 difference (95% interval) |
 |---|---|---|---|
-| Remove URL artifacts | +0.0050 [+0.0014, +0.0120] | +0.0049 [+0.0009, +0.0120] | +0.0049 [+0.0013, +0.0118] |
-| Remove personal pronouns | +0.0036 [-0.0129, +0.0296] | +0.0051 [-0.0092, +0.0274] | +0.0030 [-0.0149, +0.0297] |
-| Remove URLs and pronouns | +0.0022 [-0.0157, +0.0266] | +0.0042 [-0.0104, +0.0260] | +0.0015 [-0.0174, +0.0263] |
+| Remove URL artifacts | +0.0041 [+0.0000, +0.0097] | +0.0041 [+0.0000, +0.0097] | +0.0041 [+0.0000, +0.0095] |
+| Remove personal pronouns | +0.0024 [-0.0228, +0.0289] | +0.0044 [-0.0177, +0.0285] | +0.0018 [-0.0244, +0.0294] |
+| Remove URLs and pronouns | +0.0009 [-0.0252, +0.0258] | +0.0034 [-0.0195, +0.0257] | +0.0002 [-0.0264, +0.0246] |
 
-Within this exploratory run, URL removal showed a small positive paired
-difference across most resamples. The intervals for removing pronouns and
-removing both feature groups crossed zero, so those changes did not show a
-stable improvement over the original baseline.
+URL removal showed a small nonnegative paired difference in most resamples:
+`94.5%` of the Accuracy, Stress-F1, and Macro-F1 differences were above zero,
+while their percentile intervals began at zero. The intervals for removing
+pronouns and removing both feature groups crossed zero widely. These results
+support, at most, a small URL-removal improvement and do not show a stable
+benefit from removing pronouns.
 
-**These are 50 resamples of one fixed test set, not 50 independent experiments
-or datasets. The models were not retrained in each replicate. With only 50
-replicates, the percentile intervals are coarse and should not be treated as
-final confidence intervals or definitive significance tests. A final analysis
-should use at least 1,000 replicates and retain the paired, post-level sampling
-design.**
+**These are 1,000 resamples of one fixed test set, not 1,000 independent
+experiments or datasets. The models were not retrained in each replicate.
+These intervals estimate test-sample uncertainty under the paired post-level
+sampling design; they are not evidence of model-training stability,
+out-of-domain generalization, or clinical validity.**
 
 ### Saved LLM vs. Logistic Regression
 
@@ -298,6 +331,78 @@ not support the broader claim that the LLM is uniformly superior.
 These intervals quantify uncertainty from the fixed Dreaddit test sample only.
 They do not measure LLM run-to-run variation, prompt or model-version changes,
 training variation, or performance on a different population.
+
+### GPT-4o Mini Full-Test and Bootstrap Result
+
+Experiment 8 classified all 715 official test texts with the pinned
+`gpt-4o-mini-2024-07-18` snapshot and the same
+`dreaddit-zero-shot-v1` prompt used in Experiment 5. The run consumed 197,749
+input tokens and 5,005 output tokens. It produced this confusion matrix:
+
+|  | Predicted Non-stress | Predicted Stress |
+|---|---:|---:|
+| Actual Non-stress | 157 | 189 |
+| Actual Stress | 8 | 361 |
+
+GPT-4o mini achieved `0.7245` accuracy, `0.6564` Stress precision, `0.9783`
+Stress recall, `0.7856` Stress F1, and `0.7001` Macro F1. It detected nearly
+all labeled Stress examples, but also labeled 189 of 346 Non-stress examples
+as Stress.
+
+The 1,000-replicate paired post-level bootstrap comparison with the original
+LR baseline produced:
+
+| Metric | GPT-4o mini minus Original mean difference | 95% interval |
+|---|---:|---:|
+| Accuracy | +0.0036 | [-0.0382, +0.0498] |
+| Stress Precision | -0.0449 | [-0.0777, -0.0083] |
+| Stress Recall | +0.1786 | [+0.1370, +0.2228] |
+| Stress F1 | +0.0384 | [+0.0057, +0.0746] |
+| Macro F1 | -0.0178 | [-0.0628, +0.0304] |
+
+The stable positive Stress-recall and Stress-F1 differences reflect a strong
+tendency to predict Stress. The Stress-precision difference was consistently
+negative, while the accuracy and Macro-F1 intervals crossed zero. GPT-4o mini
+therefore showed a sensitivity-specific tradeoff rather than a uniform
+improvement over logistic regression.
+
+As in Experiment 7, these intervals resample fixed predictions from one model
+run. They do not measure run-to-run, prompt, model-version, training, or
+out-of-domain variability.
+
+### GPT-5.6 Sol Low-Reasoning Result
+
+Experiment 9 classified all 715 test texts with `gpt-5.6-sol`,
+`reasoning.effort="low"`, and the same `dreaddit-zero-shot-v1` prompt. The run
+consumed 196,319 input tokens and 15,629 output tokens. At the documented
+standard uncached rates, that corresponds to approximately `$1.45`; the actual
+account charge may differ if any tokens received cache discounts.
+
+The full-test confusion matrix was:
+
+|  | Predicted Non-stress | Predicted Stress |
+|---|---:|---:|
+| Actual Non-stress | 209 | 137 |
+| Actual Stress | 21 | 348 |
+
+GPT-5.6 Sol achieved `0.7790` accuracy, `0.7175` Stress precision, `0.9431`
+Stress recall, `0.8150` Stress F1, and `0.7703` Macro F1. Relative to the
+original LR baseline, the 1,000-replicate paired post-level bootstrap produced:
+
+| Metric | GPT-5.6 Sol minus Original mean difference | 95% interval |
+|---|---:|---:|
+| Accuracy | +0.0582 | [+0.0209, +0.0941] |
+| Stress Precision | +0.0164 | [-0.0181, +0.0519] |
+| Stress Recall | +0.1430 | [+0.0994, +0.1861] |
+| Stress F1 | +0.0678 | [+0.0355, +0.0991] |
+| Macro F1 | +0.0527 | [+0.0157, +0.0909] |
+
+Unlike GPT-4o mini, GPT-5.6 Sol's accuracy, Stress recall, Stress F1, and Macro
+F1 paired-difference intervals were entirely above zero. The Stress-precision
+interval crossed zero, so a precision improvement was not stable under the
+test-post resampling. These results support a model-specific advantage on this
+fixed dataset and prompt, not a general claim about clinical validity or
+performance on other populations.
 
 ## Relationship to the Original Paper
 
@@ -329,9 +434,8 @@ outperforms the original method.
 - Experiment 7 compares predictions with 1,000 paired bootstrap replicates, but
   no repeated LLM trials were conducted. The analysis cannot support a claim
   of uniform or general LLM superiority.
-- The experiment 6 run with 50 replicates is exploratory. Experiment 7 uses
-  1,000 replicates, but both analyses leave model-training variability and
-  out-of-domain generalization unmeasured.
+- Experiments 6-9 use 1,000 bootstrap replicates, but all leave model-training
+  variability and out-of-domain generalization unmeasured.
 - Removing a feature can change the vocabulary selected by the 20,000-feature
   limit, so an ablation may affect more than the explicitly removed tokens.
 

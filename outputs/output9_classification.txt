@@ -1,0 +1,33 @@
+=== Experiment 9a: GPT-5.6 Sol low-reasoning classification ===
+Model:                 gpt-5.6-sol
+Prompt version:        dreaddit-zero-shot-v1
+Reasoning effort:      low
+Evaluated rows:        715 / 715
+Total input tokens:    196,319
+Total output tokens:   15,629
+
+=== Test metrics ===
+Accuracy:         0.7790
+Stress Precision: 0.7175
+Stress Recall:    0.9431
+Stress F1:        0.8150
+Macro F1:         0.7703
+
+=== Confusion matrix ===
+                         Predicted
+                     Non-stress  Stress
+Actual Non-stress        209       137
+Actual Stress             21       348
+
+=== Classification report ===
+              precision    recall  f1-score   support
+
+  Non-stress     0.9087    0.6040    0.7257       346
+      Stress     0.7175    0.9431    0.8150       369
+
+    accuracy                         0.7790       715
+   macro avg     0.8131    0.7736    0.7703       715
+weighted avg     0.8100    0.7790    0.7718       715
+
+Interpretation warning: these labels are research predictions, not clinical diagnoses or assessments.
+Report saved to: E:\Repo\Dreaddit-Reproduction\outputs\output9_classification.txt
