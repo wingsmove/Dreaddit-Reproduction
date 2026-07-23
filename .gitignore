@@ -2,6 +2,14 @@
 dreaddit-train.csv
 dreaddit-test.csv
 
+# LLM checkpoints contain predictions and API response identifiers.
+llm_predictions*.jsonl
+llm_predictions*.metadata.json
+
+# Local secrets
+.env
+.env.*
+
 # Python-generated files and local environments
 __pycache__/
 *.py[cod]

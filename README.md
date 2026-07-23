@@ -4,6 +4,8 @@ This project implements a reproducible traditional machine-learning baseline
 for binary stress classification on the official **Dreaddit** train/test split.
 It also evaluates whether URL artifacts and personal pronouns influence model
 performance through three controlled ablation experiments.
+The repository also includes a zero-shot large-language-model (LLM) comparison
+on the same official test set.
 
 The project is inspired by:
 
@@ -18,6 +20,8 @@ The project is inspired by:
    stressful versus non-stressful text on the official Dreaddit test set?
 2. Does removing URL-related artifacts improve generalization?
 3. How much does the classifier rely on personal pronouns?
+4. How does a zero-shot LLM behave on the same fixed test set when it receives
+   only the text and must return a binary stress label?
 
 This is an **approximate reproduction of a traditional text-classification
 baseline**, not a full reproduction of every model in the original paper. The
@@ -52,7 +56,7 @@ redistributing the CSV files.
 
 ## Method
 
-All four experiments use the same model and official train/test split:
+Experiments 1-4 use the same model and official train/test split:
 
 - TF-IDF word features
 - Unigrams and bigrams
@@ -65,6 +69,12 @@ TF-IDF is fitted on the training text only. The test set is transformed using
 the vocabulary and inverse-document-frequency values learned from the training
 set, preventing test-set leakage.
 
+Experiment 5 is a separate zero-shot evaluation using `gpt-5.6-luna`. The LLM
+receives each test text independently, without the training set or gold label,
+and is constrained to return only a structured boolean `stressed` prediction.
+The prompt version used for the reported run is
+`dreaddit-zero-shot-v1`.
+
 ### Experiment Variants
 
 | Script | Experiment |
@@ -73,6 +83,7 @@ set, preventing test-set leakage.
 | `dreaddit_lr_analysis2.py` | Remove URLs and URL-related placeholders |
 | `dreaddit_lr_analysis3.py` | Remove personal pronouns |
 | `dreaddit_lr_analysis4.py` | Remove both URL artifacts and personal pronouns |
+| `dreaddit_llm_analysis5.py` | Zero-shot LLM classification of the test set |
 
 Experiments 2-4 use the shared implementation in
 `dreaddit_ablation_common.py`.
@@ -82,13 +93,13 @@ Experiments 2-4 use the shared implementation in
 Python 3 is required. Install the dependencies:
 
 ```bash
-python -m pip install pandas scikit-learn
+python -m pip install -r requirements.txt
 ```
 
 On Windows, the Python launcher can also be used:
 
 ```powershell
-py -m pip install pandas scikit-learn
+py -m pip install -r requirements.txt
 ```
 
 ## Running the Experiments
@@ -110,6 +121,18 @@ Scripts 2-4 automatically save complete reports to:
 
 The initial baseline output is stored in `Output1.txt`.
 
+Experiment 5 requires an `OPENAI_API_KEY` in a local `.env` file. The `.env`
+file and resumable prediction checkpoints are excluded from Git. Because this
+experiment transmits mental-health-related Reddit text to an external API, the
+script requires an explicit acknowledgement flag:
+
+```powershell
+py dreaddit_llm_analysis5.py --confirm-send-sensitive-data
+```
+
+Its complete report is stored in `output5.txt`. Review the API provider's
+current data-retention terms and expected usage costs before running it.
+
 Custom data and output locations can be passed to experiments 2-4:
 
 ```powershell
@@ -127,6 +150,7 @@ py dreaddit_lr_analysis2.py `
 | Remove URL artifacts | **0.7245** | **0.7038** | 0.8049 | 0.7509 | **0.7213** |
 | Remove personal pronouns | 0.7231 | 0.6993 | **0.8130** | **0.7519** | 0.7193 |
 | Remove URLs and pronouns | 0.7217 | 0.6977 | **0.8130** | 0.7509 | 0.7178 |
+| Zero-shot LLM (`gpt-5.6-luna`) | **0.7636** | 0.6969 | **0.9593** | **0.8073** | **0.7508** |
 
 ### Initial Interpretation
 
@@ -143,6 +167,33 @@ py dreaddit_lr_analysis2.py `
 These are descriptive comparisons on one fixed test set. The small differences
 should not be described as statistically significant without an appropriate
 paired significance test or repeated evaluation protocol.
+
+### Zero-Shot LLM Result
+
+In one complete run over all 715 official test samples, the zero-shot LLM
+correctly classified 546 samples and produced the following confusion matrix:
+
+|  | Predicted Non-stress | Predicted Stress |
+|---|---:|---:|
+| Actual Non-stress | 192 | 154 |
+| Actual Stress | 15 | 354 |
+
+The LLM achieved high Stress recall (`0.9593`), missing 15 of 369 Stress
+samples. However, it classified 154 of 346 Non-stress samples as Stress, giving
+the Non-stress class a recall of only `0.5549`. The result therefore indicates
+a strong tendency to over-predict Stress. Its higher Stress F1 and Macro F1
+relative to the logistic-regression runs should not be interpreted as evidence
+of general superiority without further controlled evaluation.
+
+**This is the result of a single LLM run with one model, one prompt, and one
+fixed test set. No repeated runs, prompt-variation analysis, paired significance
+test, confidence interval, or independent replication was performed. It has no
+statistical inferential significance and is reported only as a descriptive
+experimental observation.**
+
+The run consumed 196,319 input tokens and 10,010 output tokens. Token counts are
+reported for reproducibility and cost tracking; they are not measures of model
+quality.
 
 ## Relationship to the Original Paper
 
@@ -169,6 +220,11 @@ outperforms the original method.
   sarcasm.
 - The current results use a single official test set and do not establish
   statistical significance.
+- The LLM result comes from one run and may depend on the selected model alias,
+  prompt wording, API implementation, and provider-side model updates.
+- No repeated LLM trials or paired significance tests were conducted, so the
+  observed difference between the LLM and logistic-regression predictions
+  cannot support a statistical superiority claim.
 - Removing a feature can change the vocabulary selected by the 20,000-feature
   limit, so an ablation may affect more than the explicitly removed tokens.
 
@@ -181,6 +237,7 @@ outperforms the original method.
 - Analyze examples that are misclassified across multiple experiment variants
 - Evaluate label-confidence subsets without tuning decisions on the test set
 - Add paired statistical testing for model prediction differences
+- Repeat the LLM evaluation across fixed model snapshots, prompts, and runs
 
 ## Responsible-Use Notice
 

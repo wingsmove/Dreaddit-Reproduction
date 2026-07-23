@@ -1,0 +1,32 @@
+=== Experiment 5: Zero-shot LLM classification ===
+Model:                 gpt-5.6-luna
+Prompt version:        dreaddit-zero-shot-v1
+Evaluated rows:        10 / 10
+Total input tokens:    2,829
+Total output tokens:   140
+
+=== Test metrics ===
+Accuracy:         0.9000
+Stress Precision: 0.8000
+Stress Recall:    1.0000
+Stress F1:        0.8889
+Macro F1:         0.8990
+
+=== Confusion matrix ===
+                         Predicted
+                     Non-stress  Stress
+Actual Non-stress          5         1
+Actual Stress              0         4
+
+=== Classification report ===
+              precision    recall  f1-score   support
+
+  Non-stress     1.0000    0.8333    0.9091         6
+      Stress     0.8000    1.0000    0.8889         4
+
+    accuracy                         0.9000        10
+   macro avg     0.9000    0.9167    0.8990        10
+weighted avg     0.9200    0.9000    0.9010        10
+
+Interpretation warning: these labels are research predictions, not clinical diagnoses or assessments.
+Report saved to: output5_test10.txt
