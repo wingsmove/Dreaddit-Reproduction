@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
+from typing import TextIO
 
 try:
     import pandas as pd
@@ -23,9 +25,28 @@ except ImportError as exc:
     ) from exc
 
 
-DEFAULT_TRAIN = "dreaddit-train.csv"
-DEFAULT_TEST = "dreaddit-test.csv"
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_TRAIN = PROJECT_DIR / "dreaddit-train.csv"
+DEFAULT_TEST = PROJECT_DIR / "dreaddit-test.csv"
+DEFAULT_OUTPUT = PROJECT_DIR / "outputs" / "output1.txt"
 REQUIRED_COLUMNS = {"text", "label", "post_id"}
+
+
+class Tee:
+    """Write the same text to the terminal and an output file."""
+
+    def __init__(self, *streams: TextIO) -> None:
+        self.streams = streams
+
+    def write(self, data: str) -> int:
+        for stream in self.streams:
+            stream.write(data)
+            stream.flush()
+        return len(data)
+
+    def flush(self) -> None:
+        for stream in self.streams:
+            stream.flush()
 
 
 def parse_args() -> argparse.Namespace:
@@ -43,6 +64,12 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=DEFAULT_TEST,
         help=f"Test CSV path (default: {DEFAULT_TEST})",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help=f"Output report path (default: {DEFAULT_OUTPUT})",
     )
     parser.add_argument(
         "--max-features",
@@ -104,9 +131,7 @@ def print_dataset_summary(train: pd.DataFrame, test: pd.DataFrame) -> None:
         )
 
 
-def main() -> int:
-    args = parse_args()
-
+def run_analysis(args: argparse.Namespace) -> int:
     try:
         train = load_dataset(args.train, "Training set")
         test = load_dataset(args.test, "Test set")
@@ -196,6 +221,17 @@ def main() -> int:
         "in this dataset, not causes or clinical diagnoses."
     )
     return 0
+
+
+def main() -> int:
+    args = parse_args()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("w", encoding="utf-8", newline="") as output_file:
+        with contextlib.redirect_stdout(Tee(sys.stdout, output_file)):
+            result = run_analysis(args)
+            if result == 0:
+                print(f"\nReport saved to: {args.output}")
+            return result
 
 
 if __name__ == "__main__":
