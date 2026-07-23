@@ -69,25 +69,25 @@ def clean_text(text: str, remove_urls: bool, remove_pronouns: bool) -> str:
 
 
 def parse_args(
-    script_dir: Path, default_output: str, description: str
+    project_dir: Path, default_output: str, description: str
 ) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--train",
         type=Path,
-        default=script_dir / "dreaddit-train.csv",
+        default=project_dir / "dreaddit-train.csv",
         help="Training CSV path",
     )
     parser.add_argument(
         "--test",
         type=Path,
-        default=script_dir / "dreaddit-test.csv",
+        default=project_dir / "dreaddit-test.csv",
         help="Test CSV path",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=script_dir / default_output,
+        default=project_dir / "outputs" / default_output,
         help=f"Output report path (default: {default_output})",
     )
     parser.add_argument("--max-features", type=int, default=20_000)
@@ -123,8 +123,8 @@ def run_experiment(
     remove_urls: bool,
     remove_pronouns: bool,
 ) -> int:
-    script_dir = Path(sys.argv[0]).resolve().parent
-    args = parse_args(script_dir, default_output, experiment_name)
+    project_dir = Path(__file__).resolve().parent.parent
+    args = parse_args(project_dir, default_output, experiment_name)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     with args.output.open("w", encoding="utf-8", newline="") as output_file:

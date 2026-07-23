@@ -79,14 +79,14 @@ The prompt version used for the reported run is
 
 | Script | Experiment |
 |---|---|
-| `dreaddit_lr_analysis1.py` | Original text baseline |
-| `dreaddit_lr_analysis2.py` | Remove URLs and URL-related placeholders |
-| `dreaddit_lr_analysis3.py` | Remove personal pronouns |
-| `dreaddit_lr_analysis4.py` | Remove both URL artifacts and personal pronouns |
-| `dreaddit_llm_analysis5.py` | Zero-shot LLM classification of the test set |
+| `scripts/dreaddit_lr_analysis1.py` | Original text baseline |
+| `scripts/dreaddit_lr_analysis2.py` | Remove URLs and URL-related placeholders |
+| `scripts/dreaddit_lr_analysis3.py` | Remove personal pronouns |
+| `scripts/dreaddit_lr_analysis4.py` | Remove both URL artifacts and personal pronouns |
+| `scripts/dreaddit_llm_analysis5.py` | Zero-shot LLM classification of the test set |
 
 Experiments 2-4 use the shared implementation in
-`dreaddit_ablation_common.py`.
+`scripts/dreaddit_ablation_common.py`.
 
 ## Installation
 
@@ -107,19 +107,19 @@ py -m pip install -r requirements.txt
 Run the commands from the project directory:
 
 ```powershell
-py dreaddit_lr_analysis1.py
-py dreaddit_lr_analysis2.py
-py dreaddit_lr_analysis3.py
-py dreaddit_lr_analysis4.py
+py scripts/dreaddit_lr_analysis1.py
+py scripts/dreaddit_lr_analysis2.py
+py scripts/dreaddit_lr_analysis3.py
+py scripts/dreaddit_lr_analysis4.py
 ```
 
 Scripts 2-4 automatically save complete reports to:
 
-- `output2.txt`
-- `output3.txt`
-- `output4.txt`
+- `outputs/output2.txt`
+- `outputs/output3.txt`
+- `outputs/output4.txt`
 
-The initial baseline output is stored in `Output1.txt`.
+The initial baseline output is stored in `outputs/output1.txt`.
 
 Experiment 5 requires an `OPENAI_API_KEY` in a local `.env` file. The `.env`
 file and resumable prediction checkpoints are excluded from Git. Because this
@@ -127,16 +127,16 @@ experiment transmits mental-health-related Reddit text to an external API, the
 script requires an explicit acknowledgement flag:
 
 ```powershell
-py dreaddit_llm_analysis5.py --confirm-send-sensitive-data
+py scripts/dreaddit_llm_analysis5.py --confirm-send-sensitive-data
 ```
 
-Its complete report is stored in `output5.txt`. Review the API provider's
+Its complete report is stored in `outputs/output5.txt`. Review the API provider's
 current data-retention terms and expected usage costs before running it.
 
 Custom data and output locations can be passed to experiments 2-4:
 
 ```powershell
-py dreaddit_lr_analysis2.py `
+py scripts/dreaddit_lr_analysis2.py `
   --train "path\to\dreaddit-train.csv" `
   --test "path\to\dreaddit-test.csv" `
   --output "path\to\output2.txt"

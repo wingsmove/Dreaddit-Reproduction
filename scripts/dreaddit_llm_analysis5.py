@@ -89,13 +89,15 @@ class Tee:
 
 def parse_args() -> argparse.Namespace:
     script_dir = Path(__file__).resolve().parent
+    project_dir = script_dir.parent
+    output_dir = project_dir / "outputs"
     parser = argparse.ArgumentParser(
         description="Zero-shot LLM stress classification on Dreaddit test data."
     )
     parser.add_argument(
         "--test",
         type=Path,
-        default=script_dir / "dreaddit-test.csv",
+        default=project_dir / "dreaddit-test.csv",
         help="Official Dreaddit test CSV",
     )
     parser.add_argument(
@@ -106,13 +108,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output",
         type=Path,
-        default=script_dir / "output5.txt",
+        default=output_dir / "output5.txt",
         help="Metrics report path (default: output5.txt)",
     )
     parser.add_argument(
         "--checkpoint",
         type=Path,
-        default=script_dir / "llm_predictions5.jsonl",
+        default=output_dir / "llm_predictions5.jsonl",
         help="Resumable prediction checkpoint; text is never stored",
     )
     parser.add_argument(
@@ -380,7 +382,7 @@ def load_local_environment() -> Path:
             "Missing python-dotenv. Run: py -m pip install -r requirements.txt"
         ) from exc
 
-    env_path = Path(__file__).resolve().parent / ".env"
+    env_path = Path(__file__).resolve().parent.parent / ".env"
     if not env_path.is_file():
         raise FileNotFoundError(f"Environment file not found: {env_path}")
     load_dotenv(dotenv_path=env_path, override=False)
