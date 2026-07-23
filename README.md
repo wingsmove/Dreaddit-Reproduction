@@ -84,6 +84,7 @@ The prompt version used for the reported run is
 | `scripts/dreaddit_lr_analysis3.py` | Remove personal pronouns |
 | `scripts/dreaddit_lr_analysis4.py` | Remove both URL artifacts and personal pronouns |
 | `scripts/dreaddit_llm_analysis5.py` | Zero-shot LLM classification of the test set |
+| `scripts/dreaddit_bootstrap_analysis6.py` | Paired cluster-bootstrap uncertainty analysis for experiments 1-4 |
 
 Experiments 2-4 use the shared implementation in
 `scripts/dreaddit_ablation_common.py`.
@@ -111,6 +112,7 @@ py scripts/dreaddit_lr_analysis1.py
 py scripts/dreaddit_lr_analysis2.py
 py scripts/dreaddit_lr_analysis3.py
 py scripts/dreaddit_lr_analysis4.py
+py scripts/dreaddit_bootstrap_analysis6.py
 ```
 
 Scripts 2-4 automatically save complete reports to:
@@ -132,6 +134,20 @@ py scripts/dreaddit_llm_analysis5.py --confirm-send-sensitive-data
 
 Its complete report is stored in `outputs/output5.txt`. Review the API provider's
 current data-retention terms and expected usage costs before running it.
+
+Experiment 6 trains experiments 1-4 once on the unchanged official training
+set, then resamples test-set `post_id` clusters with replacement. Its default
+50-replicate run writes:
+
+- `outputs/output6.txt`
+- `outputs/bootstrap_metrics6.csv`
+- `outputs/bootstrap_differences6.csv`
+
+For a more stable final analysis, increase the bootstrap count:
+
+```powershell
+py scripts/dreaddit_bootstrap_analysis6.py --iterations 1000
+```
 
 Custom data and output locations can be passed to experiments 2-4:
 
@@ -195,6 +211,41 @@ The run consumed 196,319 input tokens and 10,010 output tokens. Token counts are
 reported for reproducibility and cost tracking; they are not measures of model
 quality.
 
+### Paired Bootstrap Uncertainty Analysis
+
+Experiment 6 kept all 2,838 training rows unchanged and trained each of the four
+logistic-regression variants once. It then performed 50 paired cluster-bootstrap
+replicates by sampling the 586 unique test-set `post_id` values with replacement.
+The same sampled observations were used for every model in each replicate.
+
+| Experiment | Mean Accuracy (95% interval) | Mean Stress F1 (95% interval) | Mean Macro F1 (95% interval) |
+|---|---|---|---|
+| Original baseline | 0.7190 [0.6850, 0.7565] | 0.7467 [0.7114, 0.7829] | 0.7153 [0.6779, 0.7529] |
+| Remove URL artifacts | 0.7239 [0.6909, 0.7590] | 0.7515 [0.7183, 0.7870] | 0.7202 [0.6846, 0.7552] |
+| Remove personal pronouns | 0.7225 [0.6877, 0.7550] | 0.7518 [0.7216, 0.7834] | 0.7183 [0.6833, 0.7508] |
+| Remove URLs and pronouns | 0.7211 [0.6858, 0.7558] | 0.7508 [0.7203, 0.7847] | 0.7167 [0.6811, 0.7518] |
+
+Because the resamples are paired, differences from the original baseline can be
+examined directly:
+
+| Variant minus Original | Mean Accuracy difference (95% interval) | Mean Stress F1 difference (95% interval) | Mean Macro F1 difference (95% interval) |
+|---|---|---|---|
+| Remove URL artifacts | +0.0050 [+0.0014, +0.0120] | +0.0049 [+0.0009, +0.0120] | +0.0049 [+0.0013, +0.0118] |
+| Remove personal pronouns | +0.0036 [-0.0129, +0.0296] | +0.0051 [-0.0092, +0.0274] | +0.0030 [-0.0149, +0.0297] |
+| Remove URLs and pronouns | +0.0022 [-0.0157, +0.0266] | +0.0042 [-0.0104, +0.0260] | +0.0015 [-0.0174, +0.0263] |
+
+Within this exploratory run, URL removal showed a small positive paired
+difference across most resamples. The intervals for removing pronouns and
+removing both feature groups crossed zero, so those changes did not show a
+stable improvement over the original baseline.
+
+**These are 50 resamples of one fixed test set, not 50 independent experiments
+or datasets. The models were not retrained in each replicate. With only 50
+replicates, the percentile intervals are coarse and should not be treated as
+final confidence intervals or definitive significance tests. A final analysis
+should use at least 1,000 replicates and retain the paired, post-level sampling
+design.**
+
 ## Relationship to the Original Paper
 
 The original paper reported an F1 score of `0.7441` for its n-gram baseline.
@@ -225,6 +276,9 @@ outperforms the original method.
 - No repeated LLM trials or paired significance tests were conducted, so the
   observed difference between the LLM and logistic-regression predictions
   cannot support a statistical superiority claim.
+- The 50-replicate bootstrap is exploratory and quantifies test-sample
+  uncertainty only; it does not quantify model-training variability or
+  out-of-domain generalization.
 - Removing a feature can change the vocabulary selected by the 20,000-feature
   limit, so an ablation may affect more than the explicitly removed tokens.
 
@@ -237,6 +291,7 @@ outperforms the original method.
 - Analyze examples that are misclassified across multiple experiment variants
 - Evaluate label-confidence subsets without tuning decisions on the test set
 - Add paired statistical testing for model prediction differences
+- Increase the paired cluster-bootstrap analysis to at least 1,000 replicates
 - Repeat the LLM evaluation across fixed model snapshots, prompts, and runs
 
 ## Responsible-Use Notice
