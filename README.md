@@ -22,6 +22,8 @@ The project is inspired by:
 3. How much does the classifier rely on personal pronouns?
 4. How does a zero-shot LLM behave on the same fixed test set when it receives
    only the text and must return a binary stress label?
+5. Are the observed differences between the fixed LLM and logistic-regression
+   predictions stable under paired post-level resampling?
 
 This is an **approximate reproduction of a traditional text-classification
 baseline**, not a full reproduction of every model in the original paper. The
@@ -75,6 +77,11 @@ and is constrained to return only a structured boolean `stressed` prediction.
 The prompt version used for the reported run is
 `dreaddit-zero-shot-v1`.
 
+Experiment 6 estimates test-sample uncertainty for experiments 1-4 with paired
+`post_id` cluster-bootstrap resampling. Experiment 7 extends that design to the
+saved Experiment 5 predictions, uses 1,000 replicates, and makes no new API
+requests.
+
 ### Experiment Variants
 
 | Script | Experiment |
@@ -85,6 +92,7 @@ The prompt version used for the reported run is
 | `scripts/dreaddit_lr_analysis4.py` | Remove both URL artifacts and personal pronouns |
 | `scripts/dreaddit_llm_analysis5.py` | Zero-shot LLM classification of the test set |
 | `scripts/dreaddit_bootstrap_analysis6.py` | Paired cluster-bootstrap uncertainty analysis for experiments 1-4 |
+| `scripts/dreaddit_llm_bootstrap_analysis7.py` | Zero-cost paired bootstrap comparison of saved LLM and LR predictions |
 
 Experiments 2-4 use the shared implementation in
 `scripts/dreaddit_ablation_common.py`.
@@ -113,6 +121,7 @@ py scripts/dreaddit_lr_analysis2.py
 py scripts/dreaddit_lr_analysis3.py
 py scripts/dreaddit_lr_analysis4.py
 py scripts/dreaddit_bootstrap_analysis6.py
+py scripts/dreaddit_llm_bootstrap_analysis7.py
 ```
 
 Scripts 2-4 automatically save complete reports to:
@@ -149,6 +158,20 @@ For a more stable final analysis, increase the bootstrap count:
 py scripts/dreaddit_bootstrap_analysis6.py --iterations 1000
 ```
 
+Experiment 7 reads the complete local Experiment 5 checkpoint and compares its
+fixed zero-shot LLM predictions with experiments 1-4 using 1,000 paired
+post-level bootstrap replicates. It makes no API requests and writes:
+
+- `outputs/output7.txt`
+- `outputs/bootstrap_metrics7.csv`
+- `outputs/bootstrap_differences7.csv`
+
+The checkpoint remains excluded from Git because it contains API response
+identifiers. Experiment 7 validates the test-file hash, all 715 row indices,
+and anonymized post-ID hashes before using it. A complete local Experiment 5
+checkpoint is required; if it is missing, Experiment 5 must be completed before
+Experiment 7 can run.
+
 Custom data and output locations can be passed to experiments 2-4:
 
 ```powershell
@@ -180,9 +203,9 @@ py scripts/dreaddit_lr_analysis2.py `
   cannot determine whether they represent meaningful linguistic signals,
   dataset-specific shortcuts, or both.
 
-These are descriptive comparisons on one fixed test set. The small differences
-should not be described as statistically significant without an appropriate
-paired significance test or repeated evaluation protocol.
+These point estimates describe one fixed test set. Experiments 6 and 7 add
+paired bootstrap intervals to show how much the comparisons change when test
+posts are resampled, but they do not measure every source of uncertainty.
 
 ### Zero-Shot LLM Result
 
@@ -201,11 +224,12 @@ a strong tendency to over-predict Stress. Its higher Stress F1 and Macro F1
 relative to the logistic-regression runs should not be interpreted as evidence
 of general superiority without further controlled evaluation.
 
-**This is the result of a single LLM run with one model, one prompt, and one
-fixed test set. No repeated runs, prompt-variation analysis, paired significance
-test, confidence interval, or independent replication was performed. It has no
-statistical inferential significance and is reported only as a descriptive
-experimental observation.**
+**The predictions come from a single LLM run with one model, one prompt, and
+one fixed test set. Experiment 7 provides paired bootstrap intervals for these
+fixed predictions, but no repeated LLM runs, prompt-variation analysis,
+provider-independent replication, or external-dataset validation was
+performed. The bootstrap therefore does not measure LLM run-to-run or
+model-version variability.**
 
 The run consumed 196,319 input tokens and 10,010 output tokens. Token counts are
 reported for reproducibility and cost tracking; they are not measures of model
@@ -246,6 +270,35 @@ final confidence intervals or definitive significance tests. A final analysis
 should use at least 1,000 replicates and retain the paired, post-level sampling
 design.**
 
+### Saved LLM vs. Logistic Regression
+
+Experiment 7 reused all 715 saved Experiment 5 predictions and made no API
+requests. It compared the fixed zero-shot LLM predictions with experiments 1-4
+over 1,000 paired `post_id` cluster-bootstrap replicates.
+
+On the full official test set, the zero-shot LLM achieved `0.7636` accuracy,
+`0.8073` Stress F1, and `0.7508` Macro F1. Its Stress recall was `0.9593`, while
+its Stress precision was `0.6969`. Relative to the original LR baseline, the
+paired mean differences were:
+
+| Metric | LLM minus Original mean difference | 95% interval |
+|---|---:|---:|
+| Accuracy | +0.0428 | [+0.0042, +0.0802] |
+| Stress Precision | -0.0043 | [-0.0389, +0.0309] |
+| Stress Recall | +0.1594 | [+0.1151, +0.2027] |
+| Stress F1 | +0.0601 | [+0.0278, +0.0926] |
+| Macro F1 | +0.0332 | [-0.0063, +0.0722] |
+
+The LLM's clearest advantage was sensitivity to the Stress class: its paired
+Stress recall and Stress F1 differences remained positive across their
+bootstrap intervals. Its Stress precision was not better than the LR baseline,
+and the Macro F1 difference interval crossed zero. The result therefore does
+not support the broader claim that the LLM is uniformly superior.
+
+These intervals quantify uncertainty from the fixed Dreaddit test sample only.
+They do not measure LLM run-to-run variation, prompt or model-version changes,
+training variation, or performance on a different population.
+
 ## Relationship to the Original Paper
 
 The original paper reported an F1 score of `0.7441` for its n-gram baseline.
@@ -269,16 +322,16 @@ outperforms the original method.
 - TF-IDF and logistic regression primarily learn lexical associations and do
   not fully understand context, the person experiencing stress, temporality, or
   sarcasm.
-- The current results use a single official test set and do not establish
-  statistical significance.
+- All results use one official test set. The paired bootstrap quantifies
+  test-sample uncertainty but does not establish external validity.
 - The LLM result comes from one run and may depend on the selected model alias,
   prompt wording, API implementation, and provider-side model updates.
-- No repeated LLM trials or paired significance tests were conducted, so the
-  observed difference between the LLM and logistic-regression predictions
-  cannot support a statistical superiority claim.
-- The 50-replicate bootstrap is exploratory and quantifies test-sample
-  uncertainty only; it does not quantify model-training variability or
-  out-of-domain generalization.
+- Experiment 7 compares predictions with 1,000 paired bootstrap replicates, but
+  no repeated LLM trials were conducted. The analysis cannot support a claim
+  of uniform or general LLM superiority.
+- The experiment 6 run with 50 replicates is exploratory. Experiment 7 uses
+  1,000 replicates, but both analyses leave model-training variability and
+  out-of-domain generalization unmeasured.
 - Removing a feature can change the vocabulary selected by the 20,000-feature
   limit, so an ablation may affect more than the explicitly removed tokens.
 
@@ -290,8 +343,7 @@ outperforms the original method.
 - Compare per-domain precision, recall, F1, and confusion matrices
 - Analyze examples that are misclassified across multiple experiment variants
 - Evaluate label-confidence subsets without tuning decisions on the test set
-- Add paired statistical testing for model prediction differences
-- Increase the paired cluster-bootstrap analysis to at least 1,000 replicates
+- Add a paired disagreement analysis for the fixed LLM and LR predictions
 - Repeat the LLM evaluation across fixed model snapshots, prompts, and runs
 
 ## Responsible-Use Notice
