@@ -4,7 +4,7 @@ This project implements a reproducible traditional machine-learning baseline
 for binary stress classification on the official **Dreaddit** train/test split.
 It also evaluates whether URL artifacts and personal pronouns influence model
 performance through three controlled ablation experiments.
-The repository also includes a zero-shot large-language-model (LLM) comparison
+The repository also includes three zero-shot large-language-model (LLM) comparison
 on the same official test set.
 
 The project is inspired by:
@@ -82,6 +82,10 @@ Experiment 6 estimates test-sample uncertainty for experiments 1-4 with paired
 saved Experiment 5 predictions, uses 1,000 replicates, and makes no new API
 requests.
 
+Experiment 8 is a zero-shot evaluation using 'gpt-4o-mini'.
+
+Experiment 9 is a zero-shot evaluation using 'gpt-5.6-sol' with 'low' reasoning.
+
 ### Experiment Variants
 
 | Script | Experiment |
@@ -124,8 +128,6 @@ py scripts/dreaddit_lr_analysis3.py
 py scripts/dreaddit_lr_analysis4.py
 py scripts/dreaddit_bootstrap_analysis6.py
 py scripts/dreaddit_llm_bootstrap_analysis7.py
-py scripts/dreaddit_gpt4omini_analysis8.py --confirm-send-sensitive-data
-py scripts/dreaddit_gpt56sol_analysis9.py --confirm-send-sensitive-data
 ```
 
 Scripts 2-4 automatically save complete reports to:
@@ -136,16 +138,18 @@ Scripts 2-4 automatically save complete reports to:
 
 The initial baseline output is stored in `outputs/output1.txt`.
 
-Experiment 5 requires an `OPENAI_API_KEY` in a local `.env` file. The `.env`
+Experiments 5, 8, and 9 require an `OPENAI_API_KEY` in a local `.env` file. The `.env`
 file and resumable prediction checkpoints are excluded from Git. Because this
 experiment transmits mental-health-related Reddit text to an external API, the
 script requires an explicit acknowledgement flag:
 
 ```powershell
 py scripts/dreaddit_llm_analysis5.py --confirm-send-sensitive-data
+py scripts/dreaddit_gpt4omini_analysis8.py --confirm-send-sensitive-data
+py scripts/dreaddit_gpt56sol_analysis9.py --confirm-send-sensitive-data
 ```
 
-Its complete report is stored in `outputs/output5.txt`. Review the API provider's
+Its complete report is stored in `outputs/output5.txt`, `outputs/output8.txt`, and `outputs/output9.txt`. Review the API provider's
 current data-retention terms and expected usage costs before running it.
 
 Experiment 6 trains experiments 1-4 once on the unchanged official training
