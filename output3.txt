@@ -1,0 +1,73 @@
+=== Experiment: Ablation 3 - personal pronouns removed ===
+Remove URL artifacts:     False
+Remove personal pronouns: True
+
+=== Dataset summary ===
+Train: 2,838 rows (non-stress=1,350, stress=1,488)
+Test:  715 rows (non-stress=346, stress=369)
+Post IDs shared by train and test: 0
+
+=== Model ===
+Text features: TF-IDF word unigrams + bigrams
+Classifier:    Logistic Regression
+Vocabulary:    20,000 features
+
+=== Test metrics ===
+Accuracy:         0.7231
+Stress Precision: 0.6993
+Stress Recall:    0.8130
+Stress F1:        0.7519
+Macro F1:         0.7193
+
+=== Confusion matrix ===
+                         Predicted
+                     Non-stress  Stress
+Actual Non-stress        217       129
+Actual Stress             69       300
+
+=== Classification report ===
+              precision    recall  f1-score   support
+
+  Non-stress     0.7587    0.6272    0.6867       346
+      Stress     0.6993    0.8130    0.7519       369
+
+    accuracy                         0.7231       715
+   macro avg     0.7290    0.7201    0.7193       715
+weighted avg     0.7281    0.7231    0.7203       715
+
+=== Top 15 features associated with Stress ===
+feel                            2.5834
+am                              2.1523
+anxiety                         2.1251
+even                            2.1101
+because                         2.0070
+just                            1.9522
+don                             1.8965
+what to                         1.7738
+don know                        1.6564
+to do                           1.5789
+do                              1.4875
+scared                          1.4074
+feel like                       1.3871
+fucking                         1.3685
+hate                            1.3409
+
+=== Top 15 features associated with Non-stress ===
+url                            -1.8306
+met                            -1.5100
+more                           -1.3480
+thank                          -1.3226
+would                          -1.2316
+for                            -1.1637
+be                             -1.0594
+years                          -1.0375
+will                           -1.0337
+great                          -0.9652
+others                         -0.9600
+share                          -0.9514
+were                           -0.9506
+first                          -0.9247
+survey                         -0.9148
+
+Interpretation warning: feature weights show statistical associations, not causes or clinical diagnoses.
+Report saved to: E:\Repo\Dreaddit-Reproduction\output3.txt

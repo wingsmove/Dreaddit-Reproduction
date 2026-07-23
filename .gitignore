@@ -1,0 +1,15 @@
+# Official Dreaddit data is downloaded separately from the original authors.
+dreaddit-train.csv
+dreaddit-test.csv
+
+# Python-generated files and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

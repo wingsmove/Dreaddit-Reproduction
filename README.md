@@ -1,0 +1,210 @@
+# Dreaddit Stress Classification Reproduction
+
+This project implements a reproducible traditional machine-learning baseline
+for binary stress classification on the official **Dreaddit** train/test split.
+It also evaluates whether URL artifacts and personal pronouns influence model
+performance through three controlled ablation experiments.
+
+The project is inspired by:
+
+> Turcan, E., & McKeown, K. (2019). *Dreaddit: A Reddit Dataset for Stress
+> Analysis in Social Media*. Proceedings of the 10th Workshop on Health Text
+> Mining and Information Analysis (LOUHI), 97-107.
+> <https://doi.org/10.18653/v1/D19-6213>
+
+## Research Questions
+
+1. How well does a simple TF-IDF and logistic-regression model classify
+   stressful versus non-stressful text on the official Dreaddit test set?
+2. Does removing URL-related artifacts improve generalization?
+3. How much does the classifier rely on personal pronouns?
+
+This is an **approximate reproduction of a traditional text-classification
+baseline**, not a full reproduction of every model in the original paper. The
+original study also evaluated domain-specific Word2Vec features, LIWC features,
+CNNs, recurrent neural networks, and BERT.
+
+## Dataset
+
+The official dataset files are:
+
+- `dreaddit-train.csv`: 2,838 labeled text segments
+- `dreaddit-test.csv`: 715 labeled text segments
+
+Class distribution:
+
+| Split | Non-stress (`0`) | Stress (`1`) | Total |
+|---|---:|---:|---:|
+| Train | 1,350 | 1,488 | 2,838 |
+| Test | 346 | 369 | 715 |
+| Total | 1,696 | 1,857 | 3,553 |
+
+The official split contains no overlapping `post_id` values between the
+training and test sets. This prevents segments from the same Reddit post from
+appearing in both sets.
+
+The dataset was originally released by the paper's authors at:
+
+<https://www.cs.columbia.edu/~eturcan/data/dreaddit.zip>
+
+Review the original dataset terms and applicable Reddit data policies before
+redistributing the CSV files.
+
+## Method
+
+All four experiments use the same model and official train/test split:
+
+- TF-IDF word features
+- Unigrams and bigrams
+- Maximum vocabulary size of 20,000
+- Minimum document frequency of 2
+- Logistic Regression with the `liblinear` solver
+- Random seed 42
+
+TF-IDF is fitted on the training text only. The test set is transformed using
+the vocabulary and inverse-document-frequency values learned from the training
+set, preventing test-set leakage.
+
+### Experiment Variants
+
+| Script | Experiment |
+|---|---|
+| `dreaddit_lr_analysis1.py` | Original text baseline |
+| `dreaddit_lr_analysis2.py` | Remove URLs and URL-related placeholders |
+| `dreaddit_lr_analysis3.py` | Remove personal pronouns |
+| `dreaddit_lr_analysis4.py` | Remove both URL artifacts and personal pronouns |
+
+Experiments 2-4 use the shared implementation in
+`dreaddit_ablation_common.py`.
+
+## Installation
+
+Python 3 is required. Install the dependencies:
+
+```bash
+python -m pip install pandas scikit-learn
+```
+
+On Windows, the Python launcher can also be used:
+
+```powershell
+py -m pip install pandas scikit-learn
+```
+
+## Running the Experiments
+
+Run the commands from the project directory:
+
+```powershell
+py dreaddit_lr_analysis1.py
+py dreaddit_lr_analysis2.py
+py dreaddit_lr_analysis3.py
+py dreaddit_lr_analysis4.py
+```
+
+Scripts 2-4 automatically save complete reports to:
+
+- `output2.txt`
+- `output3.txt`
+- `output4.txt`
+
+The initial baseline output is stored in `Output1.txt`.
+
+Custom data and output locations can be passed to experiments 2-4:
+
+```powershell
+py dreaddit_lr_analysis2.py `
+  --train "path\to\dreaddit-train.csv" `
+  --test "path\to\dreaddit-test.csv" `
+  --output "path\to\output2.txt"
+```
+
+## Results
+
+| Experiment | Accuracy | Stress Precision | Stress Recall | Stress F1 | Macro F1 |
+|---|---:|---:|---:|---:|---:|
+| Original baseline | 0.7203 | 0.7007 | 0.7995 | 0.7468 | 0.7172 |
+| Remove URL artifacts | **0.7245** | **0.7038** | 0.8049 | 0.7509 | **0.7213** |
+| Remove personal pronouns | 0.7231 | 0.6993 | **0.8130** | **0.7519** | 0.7193 |
+| Remove URLs and pronouns | 0.7217 | 0.6977 | **0.8130** | 0.7509 | 0.7178 |
+
+### Initial Interpretation
+
+- Removing URL artifacts produced the highest accuracy and Macro F1, although
+  the improvement over the baseline was small.
+- Removing personal pronouns increased Stress recall and Stress F1, but also
+  increased false-positive predictions for the Non-stress class.
+- Removing both feature groups did not improve Macro F1 beyond removing URLs
+  alone.
+- Personal pronouns contain predictive information, but the current experiment
+  cannot determine whether they represent meaningful linguistic signals,
+  dataset-specific shortcuts, or both.
+
+These are descriptive comparisons on one fixed test set. The small differences
+should not be described as statistically significant without an appropriate
+paired significance test or repeated evaluation protocol.
+
+## Relationship to the Original Paper
+
+The original paper reported an F1 score of `0.7441` for its n-gram baseline.
+The original-text TF-IDF and logistic-regression model in this repository
+achieved a Stress F1 of `0.7468`.
+
+The two values are close, but they are not necessarily directly comparable
+because the exact feature representation, preprocessing, hyperparameter search,
+and model configuration may differ. The result should therefore be described
+as an approximate baseline reproduction rather than a claim that this model
+outperforms the original method.
+
+## Limitations
+
+- Dreaddit contains Reddit text from selected stress-related communities and
+  may not generalize to other platforms or populations.
+- The labels represent crowdworker judgments of expressed stress, not clinical
+  diagnoses.
+- Annotator agreement in the original study was moderate, reflecting ambiguity
+  in stress expression.
+- TF-IDF and logistic regression primarily learn lexical associations and do
+  not fully understand context, the person experiencing stress, temporality, or
+  sarcasm.
+- The current results use a single official test set and do not establish
+  statistical significance.
+- Removing a feature can change the vocabulary selected by the 20,000-feature
+  limit, so an ablation may affect more than the explicitly removed tokens.
+
+## Planned Extensions
+
+- Evaluate leave-one-domain-out generalization across the five Dreaddit domains
+- Add training-only cross-validation for preprocessing and hyperparameter
+  decisions
+- Compare per-domain precision, recall, F1, and confusion matrices
+- Analyze examples that are misclassified across multiple experiment variants
+- Evaluate label-confidence subsets without tuning decisions on the test set
+- Add paired statistical testing for model prediction differences
+
+## Responsible-Use Notice
+
+This repository is intended for educational and research purposes. It is not a
+medical device and must not be used to diagnose mental-health conditions,
+assess an individual's clinical status, or make treatment or emergency
+decisions. Model feature weights indicate associations in this dataset; they do
+not establish causes or clinical meaning.
+
+Research involving new participants, identifiable information, or newly
+collected mental-health data may require institutional ethics review. Consult
+the appropriate research-compliance office before collecting or deploying such
+data.
+
+## Citation
+
+```bibtex
+@inproceedings{turcan-mckeown-2019-dreaddit,
+  title     = {Dreaddit: A Reddit Dataset for Stress Analysis in Social Media},
+  author    = {Turcan, Elsbeth and McKeown, Kathleen},
+  booktitle = {Proceedings of the Tenth International Workshop on Health Text
+               Mining and Information Analysis},
+  year      = {2019},
+  pages     = {97--107},
+  doi       = {10.18653/v1/D19-6213}
+}
+```
