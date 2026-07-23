@@ -104,8 +104,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--iterations",
         type=int,
-        default=50,
-        help="Number of bootstrap replicates (default: 50)",
+        default=1_000,
+        help="Number of bootstrap replicates (default: 1000)",
     )
     parser.add_argument(
         "--seed",
@@ -411,10 +411,9 @@ def main() -> int:
             print_paired_summary(paired_differences)
             print(
                 "\nCAVEAT: These replicates are resamples of one fixed test "
-                "set, not 50 independent experiments or datasets. With only "
-                "50 replicates, percentile intervals are coarse and should be "
-                "treated as exploratory. Use at least 1,000 replicates for a "
-                "more stable final analysis."
+                "set, not independent experiments or datasets. The intervals "
+                "estimate test-sample uncertainty only and do not measure "
+                "model-training or out-of-domain variability."
             )
             print(f"\nReport saved to:            {args.output}")
             print(f"Per-replicate metrics:      {args.metrics_csv}")

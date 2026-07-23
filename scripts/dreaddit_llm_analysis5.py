@@ -136,6 +136,15 @@ def parse_args() -> argparse.Namespace:
         help="API timeout in seconds (default: 60)",
     )
     parser.add_argument(
+        "--reasoning-effort",
+        choices=("none", "low", "medium", "high", "xhigh", "max"),
+        default=None,
+        help=(
+            "Optional reasoning effort for supported models. If omitted, "
+            "GPT-5 family requests use none."
+        ),
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Validate inputs without importing OpenAI or sending data",
@@ -144,6 +153,11 @@ def parse_args() -> argparse.Namespace:
         "--confirm-send-sensitive-data",
         action="store_true",
         help="Required for live API calls; acknowledges external transmission",
+    )
+    parser.add_argument(
+        "--report-title",
+        default="Experiment 5: Zero-shot LLM classification",
+        help="Heading written to the metrics report",
     )
     return parser.parse_args()
 
@@ -187,13 +201,16 @@ def metadata_path(checkpoint: Path) -> Path:
 
 
 def expected_metadata(args: argparse.Namespace, row_count: int) -> dict[str, Any]:
-    return {
+    metadata = {
         "model": args.model,
         "prompt_version": PROMPT_VERSION,
         "test_file_sha256": file_sha256(args.test),
         "requested_row_count": row_count,
         "checkpoint_format": 1,
     }
+    if args.reasoning_effort is not None:
+        metadata["reasoning_effort"] = args.reasoning_effort
+    return metadata
 
 
 def ensure_checkpoint_metadata(
@@ -257,6 +274,7 @@ def classify_text(
     model: str,
     text: str,
     max_retries: int,
+    reasoning_effort: str | None,
 ) -> tuple[bool, int, int, str]:
     from openai import (
         APIConnectionError,
@@ -273,13 +291,19 @@ def classify_text(
     )
     for attempt in range(1, max_retries + 1):
         try:
+            request: dict[str, Any] = {
+                "model": model,
+                "instructions": SYSTEM_PROMPT,
+                "input": text,
+                "text_format": classification_type,
+                "store": False,
+            }
+            if model.startswith(("gpt-5", "o")):
+                request["reasoning"] = {
+                    "effort": reasoning_effort or "none"
+                }
             response = client.responses.parse(
-                model=model,
-                instructions=SYSTEM_PROMPT,
-                input=text,
-                text_format=classification_type,
-                reasoning={"effort": "none"},
-                store=False,
+                **request
             )
             parsed = response.output_parsed
             if parsed is None:
@@ -305,6 +329,8 @@ def print_metrics(
     predictions: dict[int, dict[str, Any]],
     model: str,
     output: Path,
+    report_title: str,
+    reasoning_effort: str | None,
 ) -> None:
     ordered_rows = [
         row
@@ -333,9 +359,11 @@ def print_metrics(
         int(item.get("output_tokens", 0)) for item in predictions.values()
     )
 
-    print("=== Experiment 5: Zero-shot LLM classification ===")
+    print(f"=== {report_title} ===")
     print(f"Model:                 {model}")
     print(f"Prompt version:        {PROMPT_VERSION}")
+    if reasoning_effort is not None:
+        print(f"Reasoning effort:      {reasoning_effort}")
     print(f"Evaluated rows:        {len(ordered_rows):,} / {len(frame):,}")
     print(f"Total input tokens:    {total_input_tokens:,}")
     print(f"Total output tokens:   {total_output_tokens:,}")
@@ -469,6 +497,7 @@ def main() -> int:
                 model=args.model,
                 text=str(row.text),
                 max_retries=args.max_retries,
+                reasoning_effort=args.reasoning_effort,
             )
         except Exception as exc:
             print(
@@ -495,7 +524,14 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8", newline="") as output_file:
         with contextlib.redirect_stdout(Tee(sys.stdout, output_file)):
-            print_metrics(frame, predictions, args.model, args.output)
+            print_metrics(
+                frame,
+                predictions,
+                args.model,
+                args.output,
+                args.report_title,
+                args.reasoning_effort,
+            )
 
     return 0 if len(predictions) >= len(frame) else 1
 
